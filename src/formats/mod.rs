@@ -1,0 +1,95 @@
+pub mod gif;
+pub mod jpeg;
+pub mod mp3;
+pub mod mp4;
+pub mod png;
+pub mod svg;
+pub mod tiff;
+pub mod wav;
+
+use std::path::Path;
+
+use ffmpeg_next::{
+    ChannelLayout, Packet, Rational,
+    codec::{Context, Id},
+    encoder,
+    format::{self, Sample, sample::Type},
+    frame::Audio,
+};
+use image::GrayImage;
+use rand_chacha::{
+    ChaCha8Rng,
+    rand_core::{Rng, SeedableRng},
+};
+
+pub const AUDIO_SAMPLE_RATE: i32 = 44_100;
+
+pub fn write_audio(path: &Path, codec_id: Id, total_samples: i64, bit_rate: usize) {
+    let codec = encoder::find(codec_id).unwrap();
+    let mut output = format::output(path).unwrap();
+
+    let mut stream = output.add_stream(codec).unwrap();
+
+    let context = Context::new_with_codec(codec);
+    let mut encoder = context.encoder().audio().unwrap();
+
+    encoder.set_rate(AUDIO_SAMPLE_RATE);
+    encoder.set_channel_layout(ChannelLayout::STEREO);
+    let sample_format = codec
+        .audio()
+        .ok()
+        .and_then(|a| a.formats())
+        .and_then(|mut f| f.next())
+        .unwrap_or(Sample::I16(Type::Packed));
+    encoder.set_format(sample_format);
+    if bit_rate > 0 {
+        encoder.set_bit_rate(bit_rate);
+    }
+    encoder.set_time_base(Rational(1, AUDIO_SAMPLE_RATE));
+
+    let mut encoder = encoder.open_as(codec).unwrap();
+    stream.set_parameters(&encoder);
+
+    let stream_index = stream.index();
+
+    output.write_header().unwrap();
+
+    let frame_size = match encoder.frame_size() {
+        0 => 4_096,
+        n => n as usize,
+    };
+
+    let mut packet = Packet::empty();
+    let mut pts = 0;
+    let mut remaining = total_samples;
+
+    while remaining > 0 {
+        let num_samples = remaining.min(frame_size as i64) as usize;
+        let mut frame = Audio::new(sample_format, num_samples, ChannelLayout::STEREO);
+        frame.set_pts(Some(pts));
+        frame.set_rate(AUDIO_SAMPLE_RATE as u32);
+
+        encoder.send_frame(&frame).unwrap();
+        while encoder.receive_packet(&mut packet).is_ok() {
+            packet.set_stream(stream_index);
+            packet.write_interleaved(&mut output).unwrap();
+        }
+
+        pts += num_samples as i64;
+        remaining -= num_samples as i64;
+    }
+
+    encoder.send_eof().unwrap();
+    while encoder.receive_packet(&mut packet).is_ok() {
+        packet.set_stream(stream_index);
+        packet.write_interleaved(&mut output).unwrap();
+    }
+
+    output.write_trailer().unwrap();
+}
+
+pub fn make_gray_image(width: u32, height: u32) -> GrayImage {
+    let mut buffer = vec![0u8; (width * height) as usize];
+    ChaCha8Rng::seed_from_u64(0).fill_bytes(&mut buffer);
+    GrayImage::from_vec(width, height, buffer).unwrap()
+}
