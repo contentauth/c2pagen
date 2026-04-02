@@ -34,6 +34,7 @@ pub fn generate(path: &Path, target_bytes: u64) {
     let mut options = Dictionary::new();
     options.set("preset", "ultrafast");
     options.set("tune", "zerolatency");
+    options.set("level", "62");
     options.set("nal-hrd", "cbr");
     options.set("b", &bit_rate_str);
     options.set("minrate", &bit_rate_str);
