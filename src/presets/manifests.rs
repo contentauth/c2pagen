@@ -97,7 +97,8 @@ impl DeepIngredients {
             )
             .unwrap();
 
-        for i in 1..99 {
+        // TODO: rayon thread's stack size is lower than the main thread, >95 manifests causes a stack overflow.
+        for i in 1..95 {
             let mut ingredient = Ingredient::from_memory("application/c2pa", &asset).unwrap();
             ingredient.set_title(format!("ingredient-{i}"));
             let mut builder = Simple::indexed_manifest(i);

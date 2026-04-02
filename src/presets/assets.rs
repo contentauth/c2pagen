@@ -32,15 +32,15 @@ pub const PRESETS: &[Preset] = &[
     //         height: 1_024,
     //     },
     // },
-    // Preset {
-    //     name: "update-manifests",
-    //     manifest: Some(UpdateManifests::sign),
-    //     gen_unsigned: false,
-    //     spec: FormatSpec::Svg {
-    //         width: 1_024,
-    //         height: 1_024,
-    //     },
-    // },
+    Preset {
+        name: "update-manifests",
+        manifest: Some(UpdateManifests::sign),
+        gen_unsigned: false,
+        spec: FormatSpec::Svg {
+            width: 1_024,
+            height: 1_024,
+        },
+    },
     Preset {
         name: "small-png",
         manifest: Some(Simple::sign),
