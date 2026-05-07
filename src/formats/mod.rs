@@ -17,10 +17,7 @@ use ffmpeg_next::{
     frame::Audio,
 };
 use image::GrayImage;
-use rand_chacha::{
-    ChaCha8Rng,
-    rand_core::{Rng, SeedableRng},
-};
+use rand::{RngCore, SeedableRng, rngs::SmallRng};
 
 pub const AUDIO_SAMPLE_RATE: i32 = 44_100;
 
@@ -90,6 +87,6 @@ pub fn write_audio(path: &Path, codec_id: Id, total_samples: i64, bit_rate: usiz
 
 pub fn make_gray_image(width: u32, height: u32) -> GrayImage {
     let mut buffer = vec![0u8; (width * height) as usize];
-    ChaCha8Rng::seed_from_u64(0).fill_bytes(&mut buffer);
+    SmallRng::seed_from_u64(0).fill_bytes(&mut buffer);
     GrayImage::from_vec(width, height, buffer).unwrap()
 }

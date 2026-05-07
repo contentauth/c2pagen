@@ -1,13 +1,10 @@
 use std::{fs::File, io::Write, path::Path};
 
-use rand_chacha::{
-    ChaCha8Rng,
-    rand_core::{Rng, SeedableRng},
-};
+use rand::{RngCore, SeedableRng, rngs::SmallRng};
 
 pub fn generate(path: &Path, width: u32, height: u32) {
     let mut f = File::create(path).unwrap();
-    let mut rng = ChaCha8Rng::seed_from_u64(0);
+    let mut rng = SmallRng::seed_from_u64(0);
 
     writeln!(f, r#"<?xml version="1.0" encoding="UTF-8"?>"#).unwrap();
     writeln!(

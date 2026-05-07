@@ -1,248 +1,242 @@
-use crate::presets::FormatSpec;
 use crate::presets::{
-    Preset,
-    manifests::{DeepIngredients, Simple, UpdateManifests, WideAssertions, WideIngredients},
+    FormatSpec, Preset,
+    manifests::{
+        BinaryIngredientTree, DeepIngredients, LargeCborAssertion, LargeJsonAssertion, Simple,
+        UpdateManifests, WideAssertions, WideIngredients,
+    },
 };
 
 pub const PRESETS: &[Preset] = &[
-    Preset {
+    Preset::Manifest {
         name: "wide-assertions",
-        manifest: Some(WideAssertions::sign),
-        gen_unsigned: false,
-        spec: FormatSpec::Svg {
-            width: 1_024,
-            height: 1_024,
-        },
+        sign: WideAssertions::sign,
     },
-    Preset {
+    Preset::Manifest {
         name: "wide-ingredients",
-        manifest: Some(WideIngredients::sign),
-        gen_unsigned: false,
-        spec: FormatSpec::Svg {
-            width: 1_024,
-            height: 1_024,
-        },
+        sign: WideIngredients::sign,
     },
-    // Preset {
-    //     name: "deep-ingredients",
-    //     manifest: Some(DeepIngredients::sign),
-    //     gen_unsigned: false,
-    //     spec: FormatSpec::Svg {
-    //         width: 1_024,
-    //         height: 1_024,
-    //     },
-    // },
-    Preset {
+    Preset::Manifest {
+        name: "deep-ingredients",
+        sign: DeepIngredients::sign,
+    },
+    Preset::Manifest {
         name: "update-manifests",
-        manifest: Some(UpdateManifests::sign),
-        gen_unsigned: false,
-        spec: FormatSpec::Svg {
-            width: 1_024,
-            height: 1_024,
-        },
+        sign: UpdateManifests::sign,
     },
-    Preset {
+    Preset::Manifest {
+        name: "binary-ingredient-tree",
+        sign: BinaryIngredientTree::sign,
+    },
+    Preset::Manifest {
+        name: "large-cbor-assertion",
+        sign: LargeCborAssertion::sign,
+    },
+    Preset::Manifest {
+        name: "large-json-assertion",
+        sign: LargeJsonAssertion::sign,
+    },
+    Preset::Asset {
         name: "small-png",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Png {
             width: 1_024,
             height: 1_024,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "small-gif",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Gif {
             width: 870,
             height: 870,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "small-tiff",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Tiff {
             width: 1_024,
             height: 1_024,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "small-svg",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Svg {
             width: 4_096,
             height: 4_096,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "small-wav",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Wav {
             target_bytes: 1_024 * 1_024,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "small-mp3",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Mp3 {
             target_bytes: 1_024 * 1_024,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "small-mp4",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Mp4 {
             target_bytes: 1_024 * 1_024,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "small-jpg",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Jpeg {
             width: 810,
             height: 810,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "medium-png",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Png {
             width: 10_240,
             height: 10_240,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "medium-gif",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Gif {
             width: 8_720,
             height: 8_720,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "medium-tiff",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Tiff {
             width: 10_240,
             height: 10_240,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "medium-svg",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Svg {
             width: 40_968,
             height: 40_968,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "medium-wav",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Wav {
             target_bytes: 10_240 * 10_240,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "medium-mp3",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Mp3 {
             target_bytes: 10_240 * 10_240,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "medium-mp4",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Mp4 {
             target_bytes: 100 * 1_024 * 1_024,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "medium-jpg",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Jpeg {
             width: 8_140,
             height: 8_140,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "large-png",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Png {
             width: 32_768,
             height: 32_768,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "large-gif",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Gif {
             width: 27_850,
             height: 27_850,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "large-tiff",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Tiff {
             width: 32_768,
             height: 32_768,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "large-svg",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Svg {
             width: 131_072,
             height: 131_072,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "large-wav",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Wav {
             target_bytes: 1_024 * 1_024 * 1_024,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "large-mp3",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Mp3 {
             target_bytes: 1_024 * 1_024 * 1_024,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "large-mp4",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Mp4 {
             target_bytes: 1_024 * 1_024 * 1_024,
         },
     },
-    Preset {
+    Preset::Asset {
         name: "large-jpg",
-        manifest: Some(Simple::sign),
-        gen_unsigned: true,
+        sign: Some(Simple::sign),
+        keep_unsigned: true,
         spec: FormatSpec::Jpeg {
             width: 26_000,
             height: 26_000,

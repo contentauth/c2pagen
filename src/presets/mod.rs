@@ -1,4 +1,4 @@
-use std::{fmt, fs::File, path::Path};
+use std::{fmt, fs::File, io, path::Path};
 
 use c2pa::{Builder, CallbackSigner, SigningAlg};
 use tempfile::NamedTempFile;
@@ -24,6 +24,15 @@ pub fn sign_to_file(src: &Path, dst: &Path, mime: &str, mut builder: Builder) {
     let mut tmp = NamedTempFile::new().unwrap();
     builder
         .sign(&signer, mime, &mut src_file, &mut tmp)
+        .unwrap();
+    tmp.persist(dst).unwrap();
+}
+
+pub fn sign_manifest_to_file(dst: &Path, mut builder: Builder) {
+    let signer = create_signer();
+    let mut tmp = NamedTempFile::new().unwrap();
+    builder
+        .sign(&signer, "application/c2pa", &mut io::empty(), &mut tmp)
         .unwrap();
     tmp.persist(dst).unwrap();
 }
@@ -95,15 +104,34 @@ impl fmt::Display for FormatSpec {
     }
 }
 
-pub struct Preset {
-    /// Name of the preset.
-    pub name: &'static str,
-    /// Generation info about the asset format.
-    pub spec: FormatSpec,
-    /// If `Some`, called after generation to produce the `<name>-signed.<ext>` output.
-    /// Receives `(spec, src, dst)`.
-    pub manifest: Option<fn(&FormatSpec, &Path, &Path)>,
-    /// Whether to keep the unsigned base file after generation.
-    /// Set to `false` to generate only the `<name>-signed.<ext>` output.
-    pub gen_unsigned: bool,
+/// A preset describes one generated output.
+pub enum Preset {
+    /// Generates an asset file and optionally signs a C2PA manifest into it.
+    Asset {
+        name: &'static str,
+        spec: FormatSpec,
+        /// Called to produce `<name>-signed.<ext>`. Receives `(spec, src, dst)`.
+        sign: Option<fn(&FormatSpec, &Path, &Path)>,
+        /// When `true`, the unsigned asset is also written to the output directory.
+        keep_unsigned: bool,
+    },
+    /// Generates a standalone `.c2pa` manifest store with no underlying asset.
+    Manifest { name: &'static str, sign: fn(&Path) },
+}
+
+impl Preset {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Preset::Asset { name, .. } | Preset::Manifest { name, .. } => name,
+        }
+    }
+}
+
+impl fmt::Display for Preset {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Preset::Asset { name, spec, .. } => write!(f, "name={name}\n{spec}"),
+            Preset::Manifest { name, .. } => write!(f, "name={name}\nformat=c2pa"),
+        }
+    }
 }

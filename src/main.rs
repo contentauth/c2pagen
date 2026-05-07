@@ -44,8 +44,10 @@ fn resolve_presets(names: &[String]) -> Vec<&Preset> {
         return PRESETS.iter().collect();
     }
 
-    let all_presets: HashMap<&str, &Preset> =
-        PRESETS.iter().map(|preset| (preset.name, preset)).collect();
+    let all_presets: HashMap<&str, &Preset> = PRESETS
+        .iter()
+        .map(|preset| (preset.name(), preset))
+        .collect();
 
     let mut presets = Vec::with_capacity(names.len());
     for name in names {
@@ -74,37 +76,50 @@ fn generate_to(spec: &FormatSpec, path: &Path) {
 }
 
 fn generate_preset(output_dir: &Path, preset: &Preset) {
-    let name = preset.name;
-    let ext = preset.spec.ext();
+    let name = preset.name();
 
-    let expected_output = if preset.manifest.is_some() {
-        output_dir.join(format!("{name}-signed.{ext}"))
-    } else {
-        output_dir.join(format!("{name}.{ext}"))
-    };
-    if expected_output.exists() {
-        eprintln!("{name}: already exists, skipping");
-        return;
-    }
-
-    eprintln!("{name}: generating...");
-
-    let signed_dst = output_dir.join(format!("{name}-signed.{ext}"));
-
-    if !preset.gen_unsigned
-        && let Some(manifest) = preset.manifest
-    {
-        let tmp = tempfile::Builder::new()
-            .suffix(&format!(".{ext}"))
-            .tempfile()
-            .unwrap();
-        generate_to(&preset.spec, tmp.path());
-        manifest(&preset.spec, tmp.path(), &signed_dst);
-    } else {
-        let src = output_dir.join(format!("{name}.{ext}"));
-        generate_to(&preset.spec, &src);
-        if let Some(sign_fn) = preset.manifest {
-            sign_fn(&preset.spec, &src, &signed_dst);
+    match preset {
+        Preset::Manifest { sign, .. } => {
+            let dst = output_dir.join(format!("{name}-signed.c2pa"));
+            if dst.exists() {
+                eprintln!("{name}: already exists, skipping");
+                return;
+            }
+            eprintln!("{name}: generating...");
+            sign(&dst);
+        }
+        Preset::Asset {
+            spec,
+            sign,
+            keep_unsigned,
+            ..
+        } => {
+            let ext = spec.ext();
+            let expected_output = if sign.is_some() {
+                output_dir.join(format!("{name}-signed.{ext}"))
+            } else {
+                output_dir.join(format!("{name}.{ext}"))
+            };
+            if expected_output.exists() {
+                eprintln!("{name}: already exists, skipping");
+                return;
+            }
+            eprintln!("{name}: generating...");
+            let signed_dst = output_dir.join(format!("{name}-signed.{ext}"));
+            if !keep_unsigned && let Some(sign_fn) = sign {
+                let tmp = tempfile::Builder::new()
+                    .suffix(&format!(".{ext}"))
+                    .tempfile()
+                    .unwrap();
+                generate_to(spec, tmp.path());
+                sign_fn(spec, tmp.path(), &signed_dst);
+            } else {
+                let src = output_dir.join(format!("{name}.{ext}"));
+                generate_to(spec, &src);
+                if let Some(sign_fn) = sign {
+                    sign_fn(spec, &src, &signed_dst);
+                }
+            }
         }
     }
 
@@ -119,11 +134,11 @@ fn main() {
             let targets = resolve_presets(&presets);
             if presets.is_empty() {
                 for p in targets {
-                    println!("{}", p.name);
+                    println!("{}", p.name());
                 }
             } else {
                 for p in targets {
-                    println!("name={}\n{}", p.name, p.spec);
+                    println!("{p}");
                 }
             }
         }
