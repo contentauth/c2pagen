@@ -4,7 +4,7 @@ use std::{
     path::Path,
 };
 
-use c2pa::{Builder, BuilderIntent, Ingredient, Signer, jumbf_io::load_jumbf_from_stream};
+use c2pa::{Builder, BuilderIntent, Signer, jumbf_io::load_jumbf_from_stream};
 use image::{RgbImage, codecs::png::PngEncoder};
 
 use crate::presets::{
@@ -20,7 +20,7 @@ impl Simple {
     }
 
     fn manifest() -> Result<Builder, ManifestError> {
-        Ok(Builder::from_json(MANIFEST_JSON)?)
+        Ok(Builder::default().with_definition(MANIFEST_JSON)?)
     }
 
     fn indexed_manifest(index: u32) -> Result<Builder, ManifestError> {
@@ -39,7 +39,7 @@ impl WideAssertions {
     }
 
     fn manifest() -> Result<Builder, ManifestError> {
-        let mut builder = Builder::from_json(MANIFEST_JSON)?;
+        let mut builder = Builder::default().with_definition(MANIFEST_JSON)?;
         for i in 0..100 {
             builder.add_assertion(
                 format!("custom.assertion.{i}"),
@@ -60,7 +60,7 @@ impl WideIngredients {
 
     fn manifest() -> Result<Builder, ManifestError> {
         let signer = create_signer();
-        let mut builder = Builder::from_json(MANIFEST_JSON)?;
+        let mut builder = Builder::default().with_definition(MANIFEST_JSON)?;
         for i in 0..100 {
             let asset = Simple::indexed_manifest(i)?.sign(
                 &signer,
@@ -68,9 +68,9 @@ impl WideIngredients {
                 &mut io::empty(),
                 &mut io::empty(),
             )?;
-            let mut ingredient = Ingredient::from_memory("application/c2pa", &asset)?;
-            ingredient.set_title(format!("ingredient-{i}"));
-            builder.add_ingredient(ingredient);
+            builder
+                .add_ingredient_from_stream("{}", "application/c2pa", &mut Cursor::new(&asset))?
+                .set_title(format!("ingredient-{i}"));
         }
         Ok(builder)
     }
@@ -96,10 +96,10 @@ impl DeepIngredients {
 
         // TODO: rayon thread's stack size is lower than the main thread, >95 manifests causes a stack overflow.
         for i in 1..49 {
-            let mut ingredient = Ingredient::from_memory("application/c2pa", &asset)?;
-            ingredient.set_title(format!("ingredient-{i}"));
             let mut builder = Simple::indexed_manifest(i)?;
-            builder.add_ingredient(ingredient);
+            builder
+                .add_ingredient_from_stream("{}", "application/c2pa", &mut Cursor::new(&asset))?
+                .set_title(format!("ingredient-{i}"));
             asset = builder.sign(
                 &signer,
                 "application/c2pa",
@@ -108,10 +108,10 @@ impl DeepIngredients {
             )?;
         }
 
-        let mut ingredient = Ingredient::from_memory("application/c2pa", &asset)?;
-        ingredient.set_title("ingredient-49");
         let mut builder = Simple::indexed_manifest(49)?;
-        builder.add_ingredient(ingredient);
+        builder
+            .add_ingredient_from_stream("{}", "application/c2pa", &mut Cursor::new(&asset))?
+            .set_title("ingredient-49");
         Ok(builder)
     }
 }
@@ -166,24 +166,24 @@ impl BinaryIngredientTree {
     }
 
     fn build_root(depth: u32, signer: &dyn Signer) -> Result<Builder, ManifestError> {
-        let mut builder = Builder::from_json(MANIFEST_JSON)?;
+        let mut builder = Builder::default().with_definition(MANIFEST_JSON)?;
         for side in ["left", "right"] {
             let child = Self::build_subtree(depth - 1, signer)?;
-            let mut ingredient = Ingredient::from_memory("application/c2pa", &child)?;
-            ingredient.set_title(format!("{side}-{}", depth - 1));
-            builder.add_ingredient(ingredient);
+            builder
+                .add_ingredient_from_stream("{}", "application/c2pa", &mut Cursor::new(&child))?
+                .set_title(format!("{side}-{}", depth - 1));
         }
         Ok(builder)
     }
 
     fn build_subtree(depth: u32, signer: &dyn Signer) -> Result<Vec<u8>, ManifestError> {
-        let mut builder = Builder::from_json(MANIFEST_JSON)?;
+        let mut builder = Builder::default().with_definition(MANIFEST_JSON)?;
         if depth > 0 {
             for side in ["left", "right"] {
                 let child = Self::build_subtree(depth - 1, signer)?;
-                let mut ingredient = Ingredient::from_memory("application/c2pa", &child)?;
-                ingredient.set_title(format!("{side}-{}", depth - 1));
-                builder.add_ingredient(ingredient);
+                builder
+                    .add_ingredient_from_stream("{}", "application/c2pa", &mut Cursor::new(&child))?
+                    .set_title(format!("{side}-{}", depth - 1));
             }
         }
         Ok(builder.sign(
@@ -200,7 +200,7 @@ pub struct LargeCborAssertion;
 
 impl LargeCborAssertion {
     pub fn sign(dst: &Path) -> Result<(), ManifestError> {
-        let mut builder = Builder::from_json(MANIFEST_JSON)?;
+        let mut builder = Builder::default().with_definition(MANIFEST_JSON)?;
         builder.add_assertion(
             "custom.large-cbor",
             &serde_json::json!({ "data": "x".repeat(1_024 * 1_024) }),
@@ -214,7 +214,7 @@ pub struct LargeJsonAssertion;
 
 impl LargeJsonAssertion {
     pub fn sign(dst: &Path) -> Result<(), ManifestError> {
-        let mut builder = Builder::from_json(MANIFEST_JSON)?;
+        let mut builder = Builder::default().with_definition(MANIFEST_JSON)?;
         builder.add_assertion_json(
             "custom.large-json",
             &serde_json::json!({ "data": "x".repeat(1_024 * 1_024) }),
