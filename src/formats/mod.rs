@@ -17,7 +17,7 @@ use ffmpeg_next::{
     frame::Audio,
 };
 use image::GrayImage;
-use rand::{RngCore, SeedableRng, rngs::SmallRng};
+use rand::{Rng, SeedableRng, rngs::SmallRng};
 
 pub const AUDIO_SAMPLE_RATE: i32 = 44_100;
 

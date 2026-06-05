@@ -1,6 +1,6 @@
 use std::{fs::File, io::Write, path::Path};
 
-use rand::{RngCore, SeedableRng, rngs::SmallRng};
+use rand::{Rng, SeedableRng, rngs::SmallRng};
 
 pub fn generate(path: &Path, width: u32, height: u32) {
     let mut f = File::create(path).unwrap();
