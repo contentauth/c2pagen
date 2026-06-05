@@ -9,34 +9,42 @@ use crate::presets::{
 pub const PRESETS: &[Preset] = &[
     Preset::Manifest {
         name: "wide-assertions",
+        tags: &["complex"],
         sign: WideAssertions::sign,
     },
     Preset::Manifest {
         name: "wide-ingredients",
+        tags: &["complex"],
         sign: WideIngredients::sign,
     },
     Preset::Manifest {
         name: "deep-ingredients",
+        tags: &["complex"],
         sign: DeepIngredients::sign,
     },
     Preset::Manifest {
         name: "update-manifests",
+        tags: &["complex"],
         sign: UpdateManifests::sign,
     },
     Preset::Manifest {
         name: "binary-ingredient-tree",
+        tags: &["complex"],
         sign: BinaryIngredientTree::sign,
     },
     Preset::Manifest {
         name: "large-cbor-assertion",
+        tags: &["complex"],
         sign: LargeCborAssertion::sign,
     },
     Preset::Manifest {
         name: "large-json-assertion",
+        tags: &["complex"],
         sign: LargeJsonAssertion::sign,
     },
     Preset::Asset {
         name: "small-png",
+        tags: &["png", "small"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Png {
@@ -46,6 +54,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "small-gif",
+        tags: &["gif", "small"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Gif {
@@ -55,6 +64,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "small-tiff",
+        tags: &["tiff", "small"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Tiff {
@@ -64,6 +74,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "small-svg",
+        tags: &["svg", "small"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Svg {
@@ -73,6 +84,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "small-wav",
+        tags: &["wav", "small"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Wav {
@@ -81,6 +93,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "small-mp3",
+        tags: &["mp3", "small"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Mp3 {
@@ -89,6 +102,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "small-mp4",
+        tags: &["mp4", "small"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Mp4 {
@@ -97,6 +111,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "small-jpg",
+        tags: &["jpeg", "small"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Jpeg {
@@ -106,6 +121,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "medium-png",
+        tags: &["png", "medium"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Png {
@@ -115,6 +131,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "medium-gif",
+        tags: &["gif", "medium"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Gif {
@@ -124,6 +141,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "medium-tiff",
+        tags: &["tiff", "medium"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Tiff {
@@ -133,6 +151,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "medium-svg",
+        tags: &["svg", "medium"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Svg {
@@ -142,6 +161,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "medium-wav",
+        tags: &["wav", "medium"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Wav {
@@ -150,6 +170,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "medium-mp3",
+        tags: &["mp3", "medium"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Mp3 {
@@ -158,6 +179,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "medium-mp4",
+        tags: &["mp4", "medium"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Mp4 {
@@ -166,6 +188,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "medium-jpg",
+        tags: &["jpeg", "medium"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Jpeg {
@@ -175,6 +198,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "large-png",
+        tags: &["png", "large"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Png {
@@ -184,6 +208,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "large-gif",
+        tags: &["gif", "large"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Gif {
@@ -193,6 +218,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "large-tiff",
+        tags: &["tiff", "large"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Tiff {
@@ -202,6 +228,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "large-svg",
+        tags: &["svg", "large"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Svg {
@@ -211,6 +238,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "large-wav",
+        tags: &["wav", "large"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Wav {
@@ -219,6 +247,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "large-mp3",
+        tags: &["mp3", "large"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Mp3 {
@@ -227,6 +256,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "large-mp4",
+        tags: &["mp4", "large"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Mp4 {
@@ -235,6 +265,7 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset::Asset {
         name: "large-jpg",
+        tags: &["jpeg", "large"],
         sign: Some(Simple::sign),
         keep_unsigned: true,
         spec: FormatSpec::Jpeg {

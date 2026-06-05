@@ -1,7 +1,8 @@
 use std::{
-    collections::HashMap,
+    collections::HashSet,
     fs,
     path::{Path, PathBuf},
+    process,
 };
 
 use clap::{Parser, Subcommand};
@@ -31,35 +32,47 @@ enum Command {
         /// Output directory.
         #[arg(short, long)]
         output: PathBuf,
+
+        /// Filter to presets with all of the given tags (e.g. `-t jpeg -t small`).
+        #[arg(short, long)]
+        tag: Vec<String>,
     },
     /// List available presets. Pass names to show their details.
     List {
         /// Preset names to inspect (e.g. "small-gif medium-gif").
         presets: Vec<String>,
+
+        /// Filter to presets with all of the given tags.
+        #[arg(short, long)]
+        tag: Vec<String>,
     },
 }
 
-fn resolve_presets(names: &[String]) -> Vec<&Preset> {
-    if names.is_empty() {
-        return PRESETS.iter().collect();
-    }
-
-    let all_presets: HashMap<&str, &Preset> = PRESETS
-        .iter()
-        .map(|preset| (preset.name(), preset))
-        .collect();
-
-    let mut presets = Vec::with_capacity(names.len());
+fn resolve_presets(names: &[String], tags: &[String]) -> Vec<&'static Preset> {
+    let all_names: HashSet<&str> = PRESETS.iter().map(|p| p.name()).collect();
     for name in names {
-        match all_presets.get(name.as_str()) {
-            Some(p) => presets.push(*p),
-            None => {
-                eprintln!("Unknown preset '{name}'. Run `c2pagen list` to see all options.");
-                std::process::exit(1);
-            }
+        if !all_names.contains(name.as_str()) {
+            eprintln!("Unknown preset '{name}'. Run `c2pagen list` to see all options.");
+            process::exit(1);
         }
     }
-    presets
+
+    let all_tags: HashSet<&str> = PRESETS
+        .iter()
+        .flat_map(|preset| preset.tags().iter().copied())
+        .collect();
+    for tag in tags {
+        if !all_tags.contains(tag.as_str()) {
+            eprintln!("Unknown tag '{tag}'. Run `c2pagen list <preset>` to see tags.");
+            process::exit(1);
+        }
+    }
+
+    PRESETS
+        .iter()
+        .filter(|preset| names.is_empty() || names.iter().any(|name| name == preset.name()))
+        .filter(|preset| tags.iter().all(|tag| preset.tags().contains(&tag.as_str())))
+        .collect()
 }
 
 fn generate_to(spec: &FormatSpec, path: &Path) {
@@ -130,8 +143,8 @@ fn main() {
     let cli = Cli::parse();
 
     match cli.command {
-        Command::List { presets } => {
-            let targets = resolve_presets(&presets);
+        Command::List { presets, tag } => {
+            let targets = resolve_presets(&presets, &tag);
             if presets.is_empty() {
                 for p in targets {
                     println!("{}", p.name());
@@ -143,12 +156,16 @@ fn main() {
             }
         }
 
-        Command::Generate { presets, output } => {
+        Command::Generate {
+            presets,
+            output,
+            tag,
+        } => {
             fs::create_dir_all(&output).unwrap();
             ffmpeg::init().unwrap();
             ffmpeg::util::log::set_level(ffmpeg::util::log::Level::Warning);
 
-            resolve_presets(&presets)
+            resolve_presets(&presets, &tag)
                 .par_iter()
                 .for_each(|preset| generate_preset(&output, preset));
         }

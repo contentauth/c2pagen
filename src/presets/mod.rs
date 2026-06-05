@@ -109,6 +109,7 @@ pub enum Preset {
     /// Generates an asset file and optionally signs a C2PA manifest into it.
     Asset {
         name: &'static str,
+        tags: &'static [&'static str],
         spec: FormatSpec,
         /// Called to produce `<name>-signed.<ext>`. Receives `(spec, src, dst)`.
         sign: Option<fn(&FormatSpec, &Path, &Path)>,
@@ -116,7 +117,11 @@ pub enum Preset {
         keep_unsigned: bool,
     },
     /// Generates a standalone `.c2pa` manifest store with no underlying asset.
-    Manifest { name: &'static str, sign: fn(&Path) },
+    Manifest {
+        name: &'static str,
+        tags: &'static [&'static str],
+        sign: fn(&Path),
+    },
 }
 
 impl Preset {
@@ -125,13 +130,23 @@ impl Preset {
             Preset::Asset { name, .. } | Preset::Manifest { name, .. } => name,
         }
     }
+
+    pub fn tags(&self) -> &'static [&'static str] {
+        match self {
+            Preset::Asset { tags, .. } | Preset::Manifest { tags, .. } => tags,
+        }
+    }
 }
 
 impl fmt::Display for Preset {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Preset::Asset { name, spec, .. } => write!(f, "name={name}\n{spec}"),
-            Preset::Manifest { name, .. } => write!(f, "name={name}\nformat=c2pa"),
+            Preset::Asset {
+                name, spec, tags, ..
+            } => write!(f, "name={name}\ntags={}\n{spec}", tags.join(",")),
+            Preset::Manifest { name, tags, .. } => {
+                write!(f, "name={name}\ntags={}\nformat=c2pa", tags.join(","))
+            }
         }
     }
 }
