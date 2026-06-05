@@ -2,16 +2,17 @@ use std::{fs::File, io::Write, path::Path};
 
 use rand::{Rng, SeedableRng, rngs::SmallRng};
 
-pub fn generate(path: &Path, width: u32, height: u32) {
-    let mut f = File::create(path).unwrap();
+use crate::formats::FormatError;
+
+pub fn generate(path: &Path, width: u32, height: u32) -> Result<(), FormatError> {
+    let mut f = File::create(path)?;
     let mut rng = SmallRng::seed_from_u64(0);
 
-    writeln!(f, r#"<?xml version="1.0" encoding="UTF-8"?>"#).unwrap();
+    writeln!(f, r#"<?xml version="1.0" encoding="UTF-8"?>"#)?;
     writeln!(
         f,
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">"#
-    )
-    .unwrap();
+    )?;
 
     const STEP: u32 = 32;
     let mut y = 0;
@@ -27,12 +28,12 @@ pub fn generate(path: &Path, width: u32, height: u32) {
             writeln!(
                 f,
                 r##"  <rect x="{x}" y="{y}" width="{tile_width}" height="{tile_height}" fill="#{r:02x}{g:02x}{b:02x}"/>"##
-            )
-            .unwrap();
+            )?;
             x += STEP;
         }
         y += STEP;
     }
 
-    writeln!(f, "</svg>").unwrap();
+    writeln!(f, "</svg>")?;
+    Ok(())
 }

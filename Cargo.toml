@@ -31,3 +31,5 @@ ffmpeg-next = { version = "8.1.0", default-features = false, features = [
     "format",
 ] }
 tempfile = "3.27.0"
+thiserror = "2.0.18"
+miette = { version = "7.6.0", features = ["fancy"] }

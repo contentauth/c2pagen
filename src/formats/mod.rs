@@ -17,18 +17,25 @@ use ffmpeg_next::{
     frame::Audio,
 };
 use image::GrayImage;
+use miette::Diagnostic;
 use rand::{Rng, SeedableRng, rngs::SmallRng};
+use thiserror::Error;
 
 pub const AUDIO_SAMPLE_RATE: i32 = 44_100;
 
-pub fn write_audio(path: &Path, codec_id: Id, total_samples: i64, bit_rate: usize) {
-    let codec = encoder::find(codec_id).unwrap();
-    let mut output = format::output(path).unwrap();
+pub fn write_audio(
+    path: &Path,
+    codec_id: Id,
+    total_samples: i64,
+    bit_rate: usize,
+) -> Result<(), FormatError> {
+    let codec = encoder::find(codec_id).ok_or(ffmpeg_next::Error::EncoderNotFound)?;
+    let mut output = format::output(path)?;
 
-    let mut stream = output.add_stream(codec).unwrap();
+    let mut stream = output.add_stream(codec)?;
 
     let context = Context::new_with_codec(codec);
-    let mut encoder = context.encoder().audio().unwrap();
+    let mut encoder = context.encoder().audio()?;
 
     encoder.set_rate(AUDIO_SAMPLE_RATE);
     encoder.set_channel_layout(ChannelLayout::STEREO);
@@ -44,12 +51,12 @@ pub fn write_audio(path: &Path, codec_id: Id, total_samples: i64, bit_rate: usiz
     }
     encoder.set_time_base(Rational(1, AUDIO_SAMPLE_RATE));
 
-    let mut encoder = encoder.open_as(codec).unwrap();
+    let mut encoder = encoder.open_as(codec)?;
     stream.set_parameters(&encoder);
 
     let stream_index = stream.index();
 
-    output.write_header().unwrap();
+    output.write_header()?;
 
     let frame_size = match encoder.frame_size() {
         0 => 4_096,
@@ -66,27 +73,48 @@ pub fn write_audio(path: &Path, codec_id: Id, total_samples: i64, bit_rate: usiz
         frame.set_pts(Some(pts));
         frame.set_rate(AUDIO_SAMPLE_RATE as u32);
 
-        encoder.send_frame(&frame).unwrap();
+        encoder.send_frame(&frame)?;
         while encoder.receive_packet(&mut packet).is_ok() {
             packet.set_stream(stream_index);
-            packet.write_interleaved(&mut output).unwrap();
+            packet.write_interleaved(&mut output)?;
         }
 
         pts += num_samples as i64;
         remaining -= num_samples as i64;
     }
 
-    encoder.send_eof().unwrap();
+    encoder.send_eof()?;
     while encoder.receive_packet(&mut packet).is_ok() {
         packet.set_stream(stream_index);
-        packet.write_interleaved(&mut output).unwrap();
+        packet.write_interleaved(&mut output)?;
     }
 
-    output.write_trailer().unwrap();
+    output.write_trailer()?;
+    Ok(())
 }
 
-pub fn make_gray_image(width: u32, height: u32) -> GrayImage {
+pub fn make_gray_image(width: u32, height: u32) -> Result<GrayImage, FormatError> {
     let mut buffer = vec![0u8; (width * height) as usize];
     SmallRng::seed_from_u64(0).fill_bytes(&mut buffer);
-    GrayImage::from_vec(width, height, buffer).unwrap()
+    GrayImage::from_vec(width, height, buffer).ok_or(FormatError::ImageBuffer { width, height })
+}
+
+/// Errors that can occur while generating image, video, or audio assets.
+#[derive(Debug, Error, Diagnostic)]
+pub enum FormatError {
+    #[error(transparent)]
+    #[diagnostic(code(c2pagen::format::io))]
+    Io(#[from] std::io::Error),
+
+    #[error(transparent)]
+    #[diagnostic(code(c2pagen::format::image))]
+    Image(#[from] image::ImageError),
+
+    #[error(transparent)]
+    #[diagnostic(code(c2pagen::format::ffmpeg))]
+    Ffmpeg(#[from] ffmpeg_next::Error),
+
+    #[error("failed to construct image buffer ({width}x{height})")]
+    #[diagnostic(code(c2pagen::format::image_buffer))]
+    ImageBuffer { width: u32, height: u32 },
 }

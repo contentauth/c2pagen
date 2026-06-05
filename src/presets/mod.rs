@@ -1,7 +1,9 @@
 use std::{fmt, fs::File, io, path::Path};
 
 use c2pa::{Builder, CallbackSigner, SigningAlg};
+use miette::Diagnostic;
 use tempfile::NamedTempFile;
+use thiserror::Error;
 
 pub mod assets;
 pub mod manifests;
@@ -12,29 +14,44 @@ pub const CERTS: &[u8] = include_bytes!("../../tests/fixtures/ed25519.pub");
 pub const PRIVATE_KEY: &[u8] = include_bytes!("../../tests/fixtures/ed25519.pem");
 pub const MANIFEST_JSON: &str = include_str!("../../tests/fixtures/simple_manifest.json");
 
-pub fn create_signer() -> CallbackSigner {
-    let ed_signer = |_: *const (), data: &[u8]| CallbackSigner::ed25519_sign(data, PRIVATE_KEY);
-    CallbackSigner::new(ed_signer, SigningAlg::Ed25519, CERTS)
+/// Signs an asset at `src` into `<name>-signed.<ext>` at `dst`, given its `spec`.
+pub type AssetSigner = fn(&FormatSpec, &Path, &Path) -> Result<(), ManifestError>;
+
+/// Signs a standalone `.c2pa` manifest store to `dst`.
+pub type ManifestSigner = fn(&Path) -> Result<(), ManifestError>;
+
+/// A preset describes one generated output.
+pub enum Preset {
+    /// Generates an asset file and optionally signs a C2PA manifest into it.
+    Asset {
+        name: &'static str,
+        tags: &'static [&'static str],
+        spec: FormatSpec,
+        /// Called to produce `<name>-signed.<ext>`. Receives `(spec, src, dst)`.
+        sign: Option<AssetSigner>,
+        /// When `true`, the unsigned asset is also written to the output directory.
+        keep_unsigned: bool,
+    },
+    /// Generates a standalone `.c2pa` manifest store with no underlying asset.
+    Manifest {
+        name: &'static str,
+        tags: &'static [&'static str],
+        sign: ManifestSigner,
+    },
 }
 
-// TODO: can we make builders deterministic? use a designated seed for ingredient instance IDs and manifest labels? are there timestamps?
-pub fn sign_to_file(src: &Path, dst: &Path, mime: &str, mut builder: Builder) {
-    let signer = create_signer();
-    let mut src_file = File::open(src).unwrap();
-    let mut tmp = NamedTempFile::new().unwrap();
-    builder
-        .sign(&signer, mime, &mut src_file, &mut tmp)
-        .unwrap();
-    tmp.persist(dst).unwrap();
-}
+impl Preset {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Preset::Asset { name, .. } | Preset::Manifest { name, .. } => name,
+        }
+    }
 
-pub fn sign_manifest_to_file(dst: &Path, mut builder: Builder) {
-    let signer = create_signer();
-    let mut tmp = NamedTempFile::new().unwrap();
-    builder
-        .sign(&signer, "application/c2pa", &mut io::empty(), &mut tmp)
-        .unwrap();
-    tmp.persist(dst).unwrap();
+    pub fn tags(&self) -> &'static [&'static str] {
+        match self {
+            Preset::Asset { tags, .. } | Preset::Manifest { tags, .. } => tags,
+        }
+    }
 }
 
 /// Supported formats for generation and their configurable properties.
@@ -104,40 +121,6 @@ impl fmt::Display for FormatSpec {
     }
 }
 
-/// A preset describes one generated output.
-pub enum Preset {
-    /// Generates an asset file and optionally signs a C2PA manifest into it.
-    Asset {
-        name: &'static str,
-        tags: &'static [&'static str],
-        spec: FormatSpec,
-        /// Called to produce `<name>-signed.<ext>`. Receives `(spec, src, dst)`.
-        sign: Option<fn(&FormatSpec, &Path, &Path)>,
-        /// When `true`, the unsigned asset is also written to the output directory.
-        keep_unsigned: bool,
-    },
-    /// Generates a standalone `.c2pa` manifest store with no underlying asset.
-    Manifest {
-        name: &'static str,
-        tags: &'static [&'static str],
-        sign: fn(&Path),
-    },
-}
-
-impl Preset {
-    pub fn name(&self) -> &'static str {
-        match self {
-            Preset::Asset { name, .. } | Preset::Manifest { name, .. } => name,
-        }
-    }
-
-    pub fn tags(&self) -> &'static [&'static str] {
-        match self {
-            Preset::Asset { tags, .. } | Preset::Manifest { tags, .. } => tags,
-        }
-    }
-}
-
 impl fmt::Display for Preset {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -148,5 +131,55 @@ impl fmt::Display for Preset {
                 write!(f, "name={name}\ntags={}\nformat=c2pa", tags.join(","))
             }
         }
+    }
+}
+
+pub fn create_signer() -> CallbackSigner {
+    let ed_signer = |_: *const (), data: &[u8]| CallbackSigner::ed25519_sign(data, PRIVATE_KEY);
+    CallbackSigner::new(ed_signer, SigningAlg::Ed25519, CERTS)
+}
+
+// TODO: can we make builders deterministic? use a designated seed for ingredient instance IDs and manifest labels? are there timestamps?
+pub fn sign_to_file(
+    src: &Path,
+    dst: &Path,
+    mime: &str,
+    mut builder: Builder,
+) -> Result<(), ManifestError> {
+    let signer = create_signer();
+    let mut src_file = File::open(src)?;
+    let mut tmp = NamedTempFile::new()?;
+    builder.sign(&signer, mime, &mut src_file, &mut tmp)?;
+    tmp.persist(dst).map_err(|err| err.error)?;
+    Ok(())
+}
+
+pub fn sign_manifest_to_file(dst: &Path, mut builder: Builder) -> Result<(), ManifestError> {
+    let signer = create_signer();
+    let mut tmp = NamedTempFile::new()?;
+    builder.sign(&signer, "application/c2pa", &mut io::empty(), &mut tmp)?;
+    tmp.persist(dst).map_err(|err| err.error)?;
+    Ok(())
+}
+
+/// Errors that can occur while building or signing C2PA manifests.
+#[derive(Debug, Error, Diagnostic)]
+pub enum ManifestError {
+    #[error(transparent)]
+    #[diagnostic(code(c2pagen::manifest::io))]
+    Io(#[from] std::io::Error),
+
+    #[error(transparent)]
+    #[diagnostic(code(c2pagen::manifest::c2pa))]
+    C2pa(Box<c2pa::Error>),
+
+    #[error(transparent)]
+    #[diagnostic(code(c2pagen::manifest::image))]
+    Image(#[from] image::ImageError),
+}
+
+impl From<c2pa::Error> for ManifestError {
+    fn from(err: c2pa::Error) -> Self {
+        ManifestError::C2pa(Box::new(err))
     }
 }

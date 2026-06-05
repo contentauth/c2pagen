@@ -8,7 +8,9 @@ use ffmpeg_next::{
     frame::Video,
 };
 
-pub fn generate(path: &Path, target_bytes: u64) {
+use crate::formats::FormatError;
+
+pub fn generate(path: &Path, target_bytes: u64) -> Result<(), FormatError> {
     const FPS: i32 = 30;
     const WIDTH: u32 = 640;
     const HEIGHT: u32 = 360;
@@ -16,12 +18,12 @@ pub fn generate(path: &Path, target_bytes: u64) {
 
     let bit_rate = (target_bytes * 8) / DURATION_SECS as u64;
 
-    let codec = encoder::find(Id::H264).unwrap();
-    let mut output = format::output(path).unwrap();
-    let mut stream = output.add_stream(codec).unwrap();
+    let codec = encoder::find(Id::H264).ok_or(ffmpeg_next::Error::EncoderNotFound)?;
+    let mut output = format::output(path)?;
+    let mut stream = output.add_stream(codec)?;
 
     let context = Context::new_with_codec(codec);
-    let mut encoder = context.encoder().video().unwrap();
+    let mut encoder = context.encoder().video()?;
 
     encoder.set_width(WIDTH);
     encoder.set_height(HEIGHT);
@@ -41,11 +43,11 @@ pub fn generate(path: &Path, target_bytes: u64) {
     options.set("maxrate", &bit_rate_str);
     options.set("bufsize", &bit_rate_str);
 
-    let mut encoder = encoder.open_as_with(codec, options).unwrap();
+    let mut encoder = encoder.open_as_with(codec, options)?;
     stream.set_parameters(&encoder);
 
     let stream_index = stream.index();
-    output.write_header().unwrap();
+    output.write_header()?;
 
     let total_frames = DURATION_SECS * FPS as i64;
     let mut packet = Packet::empty();
@@ -60,18 +62,19 @@ pub fn generate(path: &Path, target_bytes: u64) {
             *sample = 128;
         }
 
-        encoder.send_frame(&frame).unwrap();
+        encoder.send_frame(&frame)?;
         while encoder.receive_packet(&mut packet).is_ok() {
             packet.set_stream(stream_index);
-            packet.write_interleaved(&mut output).unwrap();
+            packet.write_interleaved(&mut output)?;
         }
     }
 
-    encoder.send_eof().unwrap();
+    encoder.send_eof()?;
     while encoder.receive_packet(&mut packet).is_ok() {
         packet.set_stream(stream_index);
-        packet.write_interleaved(&mut output).unwrap();
+        packet.write_interleaved(&mut output)?;
     }
 
-    output.write_trailer().unwrap();
+    output.write_trailer()?;
+    Ok(())
 }
