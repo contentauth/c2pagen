@@ -24,6 +24,6 @@ $ cargo install c2pagen --locked
 ### Installing from source
 Install from the latest `main` branch:
 ```bash
-$ cargo install --git https://github.com/ok-nick/c2pagen --locked
+$ cargo install --git https://github.com/contentauth/c2pagen --locked
 ```
 
