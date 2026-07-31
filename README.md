@@ -1,6 +1,7 @@
 # `c2pagen`
 
-[![Crates.io](https://img.shields.io/crates/v/c2pagen.svg)](https://crates.io/crates/c2pagen)
+[![crates.io](https://img.shields.io/crates/v/c2pagen.svg)](https://crates.io/crates/c2pagen)
+[![check](https://github.com/ok-nick/c2pagen/actions/workflows/check.yml/badge.svg)](https://github.com/ok-nick/c2pagen/actions/workflows/check.yml)
 
 `c2pagen` is a CLI for bulk generating reproducible C2PA assets for testing and benchmarking C2PA tooling. Assets are generated from configurable presets spanning a range of formats, sizes, and manifest complexities.
 
